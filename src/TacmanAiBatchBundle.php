@@ -62,6 +62,17 @@ class TacmanAiBatchBundle extends AbstractSurvosBundle
             ->arg('$baseUri', '%env(default::MISTRAL_BASE_URI)%')
             ->tag('tacman.ai_batch.client', ['provider' => 'mistral']);
 
+        // Lecto (translation) has no batch API; LectoBatchClient runs the job on each poll. Only when
+        // survos/lecto-php is installed: it is a suggestion of this bundle, not a requirement.
+        if (class_exists(\Survos\Lecto\LectoClient::class)) {
+            $services->set(Service\LectoBatchClient::class)
+                ->arg('$apiKey', '%env(string:default::LECTO_API_KEY)%')
+                ->arg('$storageDir', '%kernel.project_dir%/var/ai-batch/lecto')
+                ->arg('$plan', '%env(string:default:tacman.ai_batch.lecto_plan:LECTO_PLAN)%')
+                ->tag('tacman.ai_batch.client', ['provider' => 'lecto']);
+            $builder->setParameter('tacman.ai_batch.lecto_plan', 'payg');
+        }
+
         // provider name (AiBatch.provider) → client
         $services->set(Service\BatchClients::class);
 

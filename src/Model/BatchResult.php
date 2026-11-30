@@ -36,6 +36,7 @@ final class BatchResult
             'openai' => self::fromOpenAiLine($line),
             'anthropic' => self::fromAnthropicLine($line),
             'mistral' => self::fromMistralLine($line),
+            'lecto' => self::fromLectoLine($line),
             default => throw new \InvalidArgumentException(sprintf('Unknown batch provider "%s".', $provider)),
         };
     }
@@ -181,6 +182,41 @@ final class BatchResult
             success: true,
             promptTokens: (int) ($usage['prompt_tokens'] ?? 0),
             outputTokens: (int) ($usage['completion_tokens'] ?? 0),
+            raw: $line,
+            body: $body,
+        );
+    }
+
+    /**
+     * One line of a Lecto batch ({@see \Tacman\AiBatch\Service\LectoBatchClient}):
+     * {custom_id, response: {status_code, body}, error}. The body is the v2 translation response
+     * ({from, translated_characters, requests, translations: [{to, translated}]}); $content maps each
+     * target language to its translations, in the request's text order.
+     */
+    public static function fromLectoLine(array $line): self
+    {
+        $body = $line['response']['body'] ?? null;
+        $error = $line['error'] ?? null;
+        if (null !== $error || !is_array($body) || !isset($body['translations'])) {
+            return new self(
+                customId: (string) $line['custom_id'],
+                content: null,
+                success: false,
+                error: is_array($error) ? (string) ($error['message'] ?? 'Lecto error') : 'no response',
+                errorCode: is_array($error) ? ((string) ($error['code'] ?? '') ?: null) : null,
+                raw: $line,
+                body: is_array($body) ? $body : null,
+            );
+        }
+        $content = [];
+        foreach ($body['translations'] as $translation) {
+            $content[(string) $translation['to']] = array_values((array) $translation['translated']);
+        }
+
+        return new self(
+            customId: (string) $line['custom_id'],
+            content: $content,
+            success: true,
             raw: $line,
             body: $body,
         );

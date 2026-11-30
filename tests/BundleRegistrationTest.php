@@ -24,6 +24,17 @@ final class BundleRegistrationTest extends TestCase
         }
     }
 
+    public function testLectoIsABatchProviderWhenItsLibraryIsInstalled(): void
+    {
+        $builder = new ContainerBuilder();
+        (new TacmanAiBatchBundle())->loadExtension([], $this->configurator($builder), $builder);
+
+        $definition = $builder->getDefinition(\Tacman\AiBatch\Service\LectoBatchClient::class);
+        self::assertSame([['provider' => 'lecto']], $definition->getTag('tacman.ai_batch.client'));
+        self::assertSame('%kernel.project_dir%/var/ai-batch/lecto', $definition->getArgument('$storageDir'));
+        self::assertSame('payg', $builder->getParameter('tacman.ai_batch.lecto_plan'));
+    }
+
     public function testDoctrineRemainsOptional(): void
     {
         $builder = new ContainerBuilder();

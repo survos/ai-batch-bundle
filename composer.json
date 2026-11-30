@@ -25,6 +25,7 @@
         "symfony/serializer": "^8.1"
     },
     "suggest": {
+        "survos/lecto-php": "Lecto translation (v2) as a batch provider: LectoBatchClient, provider \"lecto\".",
         "doctrine/orm": "For persisting AiBatch entities",
         "symfony/messenger": "For async result processing",
         "symfony/ai-agent": "For building batch requests from Agent/MessageBag patterns"
